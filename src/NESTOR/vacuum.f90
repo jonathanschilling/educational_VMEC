@@ -25,6 +25,7 @@ SUBROUTINE vacuum(rmnc, rmns, zmns, zmnc, xm, xn,             &
                   mnmax, ier_flag, lasym, signgs,             &
                   raxis, zaxis)
   USE vacmod
+  USE greenf_singular, ONLY: defect_fade
   USE vmec_params, ONLY: norm_term_flag, phiedge_error_flag
   use vmec_main, only: input_extension
 
@@ -125,6 +126,7 @@ SUBROUTINE vacuum(rmnc, rmns, zmns, zmnc, xm, xn,             &
    ! NOTE: all fine up to here against NESTOR.py
 
    ! Determine scalar magnetic potential POTVAC
+   IF (ivac_skip .eq. 0) CALL defect_fade
    CALL scalpot (potvac, amatrix, wint, ivac_skip, lasym, m_map_wrt, n_map_wrt)
 
    ! stand-alone for debugging: working on scalpot at the moment

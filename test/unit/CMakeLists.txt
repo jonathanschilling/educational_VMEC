@@ -28,3 +28,4 @@ add_test (NAME nestor_two_rings_source_point_axisymmetric COMMAND test_nestor_tw
 add_test (NAME nestor_two_rings_source_point_even_nzeta COMMAND test_nestor_two_rings 2 4 32 44 F 3e-5)
 add_test (NAME nestor_two_rings_source_point_odd_nzeta COMMAND test_nestor_two_rings 2 4 31 44 F 3e-5)
 add_test (NAME nestor_two_rings_source_point_lasym COMMAND test_nestor_two_rings 2 4 32 44 T 3e-5)
+add_test (NAME nestor_two_rings_source_point_coarse_nzeta COMMAND test_nestor_two_rings 1 2 8 22 F 1e-2)

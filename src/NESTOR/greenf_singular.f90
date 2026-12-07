@@ -12,12 +12,22 @@
 !> is the identity the six functions are |x| times even harmonics of the polar
 !> angle up to order 8, so L follows from Epstein zeta functions with harmonic
 !> weights, which are summed by Ewald's method.
+!>
+!> The defects are the leading terms of an expansion in the lattice step over
+!> the radius of curvature of the boundary, so they are faded out where the
+!> grid does not resolve that radius: defect_fade sets the fraction of them
+!> that is applied, one fraction for every source point of the surface.
 module greenf_singular
   use stel_kinds, only: dp
   implicit none
   private
-  public :: singular_defects
+  public :: singular_defects, defect_fade
   real(dp), parameter :: pi = 3.14159265358979323846264338_dp
+  ! lattice step over radius of curvature up to which the defects are applied
+  ! in full, and from which they are dropped
+  real(dp), parameter :: span_full = 0.5_dp, span_none = 2.0_dp
+  ! fraction of the defects applied on the current surface
+  real(dp) :: fade = 1
   ! the six functions are trigonometric polynomials of degree 8 with period
   ! pi in the polar angle
   integer, parameter :: nang = 10
@@ -274,7 +284,7 @@ subroutine singular_defects(rt, zt, x0, y0, z0, phi0, dphi, xn, yn, zn, &
     do k = 1, 4
       el = el + 2*real(coef(m,k)*esum(k), dp)
     end do
-    el = -el/(ca*cc)
+    el = -fade*el/(ca*cc)
     if (m .le. 3) then
       wg(m) = el
     else
@@ -282,5 +292,52 @@ subroutine singular_defects(rt, zt, x0, y0, z0, phi0, dphi, xn, yn, zn, &
     end if
   end do
 end subroutine singular_defects
+
+!> \brief Set the fraction of the defects applied on the current surface.
+!>
+!> At each point of the surface the longer vector of the reduced basis of the
+!> grid lattice is measured against the smaller radius of curvature. The
+!> defects are applied in full while the largest ratio on the surface is below
+!> span_full and dropped above span_none, with a smooth step between. For
+!> nv = 1 the v step is the image spacing, as in greenf.
+subroutine defect_fade
+  use vacmod, only: guu_b, guv_b, gvv_b, auu, auv, avv, snr, snv, snz, &
+                    alu, alv, nv, nvper, nuv2
+  real(dp) :: hv, ca, cb, cc, f1(2), f2(2), w(2), mu, b11, b12, b22, kmax, &
+              ratio, x
+  integer :: i, it
+
+  hv = alv
+  if (nv .eq. 1) hv = 2*pi/nvper
+  ratio = 0
+  do i = 1, nuv2
+    ca = sqrt(guu_b(i))
+    cb = guv_b(i)/(2*ca)
+    cc = sqrt(gvv_b(i) - cb*cb)
+    f1 = [ca*alu, 0.0_dp]
+    f2 = [cb*hv, cc*hv]
+    do it = 1, 100
+      if (sum(f1*f1) .gt. sum(f2*f2)) then
+        w = f1
+        f1 = f2
+        f2 = w
+        cycle
+      end if
+      mu = anint(sum(f1*f2)/sum(f1*f1))
+      if (mu .eq. 0) exit
+      f2 = f2 - mu*f1
+    end do
+    ! second fundamental form in the coordinates of the metric, times half
+    ! the normal
+    b11 = auu(i)/(ca*ca)
+    b12 = (auv(i)/2 - auu(i)*cb/ca)/(ca*cc)
+    b22 = (avv(i) - auv(i)*cb/ca + auu(i)*cb*cb/(ca*ca))/(cc*cc)
+    kmax = (abs(b11 + b22) + sqrt((b11 - b22)**2 + 4*b12*b12)) &
+           /sqrt(snr(i)**2 + snv(i)**2 + snz(i)**2)
+    ratio = max(ratio, sqrt(sum(f2*f2))*kmax)
+  end do
+  x = min(1.0_dp, max(0.0_dp, (span_none - ratio)/(span_none - span_full)))
+  fade = x*x*(3 - 2*x)
+end subroutine defect_fade
 
 end module greenf_singular

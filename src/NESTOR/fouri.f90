@@ -210,6 +210,7 @@ SUBROUTINE fouri(grpmn, gsource, amatrix, amatsq, bvec, wint, lasym)
     call add_real_4d("actemp", mf1, nf1, nf1, nu3, actemp)
     call add_real_4d("astemp", mf1, nf1, nf1, nu3, astemp)
 
+    if (lasym) call add_real_2d("bvec_cos", mf1, nf1, bvec(:,:,2))
     call add_real_2d("bvec", mf1, nf1, bvec)
     call add_real_4d("amatrix", mf1, nf1, mf1, nf1, amatrix)
 

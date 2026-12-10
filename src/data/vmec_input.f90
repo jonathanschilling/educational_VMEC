@@ -61,6 +61,7 @@ MODULE vmec_input
   REAL(rprec), DIMENSION(0:ntord)   :: zaxis_cs
   REAL(rprec), DIMENSION(nigroup)   :: extcur
   LOGICAL                           :: lfreeb
+  LOGICAL                           :: lforbal
   LOGICAL                           :: lasym
 
   !> switch between implementations of NESTOR:
@@ -213,6 +214,7 @@ MODULE vmec_input
      extcur,        &
      phiedge,       &
      lfreeb,        &
+     lforbal,       &
      lasym,         &
      lbsubs,        &
      vac_1_2,       &
@@ -348,6 +350,7 @@ SUBROUTINE read_indata_namelist (iunit, istat)
 
   vac_1_2 = 1 ! vac1 NESTOR by default
 
+  lforbal = .false.
   lfreeb = .true.
   lasym = .false.
   lbsubs = .false.

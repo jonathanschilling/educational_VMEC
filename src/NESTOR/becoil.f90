@@ -1,9 +1,9 @@
 !> \file
 !> \brief Compute the cylindrical components of the magnetic field due to external coils
-!>        by bi-linear interpolation of the \c mgrid file.
+!>        by tensor cubic interpolation of the \c mgrid file.
 
 !> \brief Compute the cylindrical components of the magnetic field due to external coils.
-!>        by bi-linear interpolation of the \c mgrid file.
+!>        by tensor cubic interpolation of the \c mgrid file.
 !>
 !> @param rad \f$R\f$ at which to evaluate the external magnetic field
 !> @param zee \f$Z\f$ at which to evaluate the external magnetic field
@@ -26,13 +26,13 @@ SUBROUTINE becoil(rad, zee, brvac, bpvac, bzvac)
   CHARACTER(LEN=50), PARAMETER :: warning = 'Plasma Boundary exceeded Vacuum Grid Size'
 
   INTEGER, SAVE :: icount = 0
-  INTEGER :: i, kv, ir, jz, ir1, jz1
-  REAL(rprec) :: rad0, zee0, ri, zj, pr, qz, w22, w21, w12, w11
+  INTEGER :: i, kv, ir, jz, a, b, c, nr, nz
+  REAL(rprec) :: rad0, zee0, ri, zj, pr, qz, w
+  REAL(rprec) :: wr(4), wz(4)
 
   ! DETERMINE THE CYLINDRICAL COMPONENTS OF THE EXTERNAL
   ! MAGNETIC FIELD (BR, BP, BZ) AT A FIXED PHI PLANE BY
-  ! USING 2-D INTERPOLATION BASED ON THE FOUR POINT FORMULA
-  ! IN ABRAMOWITZ AND STEGUN, EQ. 25.2.66
+  ! USING TENSOR LAGRANGE INTERPOLATION ON UP TO FOUR NODES PER AXIS
   !
   ! BRVAC, BPVAC, BZVAC: CYLINDRICAL COMPONENTS OF VACUUM B-FIELD
   !                      STORED ON R, Z, PHI GRID
@@ -73,27 +73,40 @@ SUBROUTINE becoil(rad, zee, brvac, bpvac, bzvac)
      ! Axi-symmetric special case
      kv = MIN (kv, np0b)
 
-     ! DETERMINE INTEGER INDICES (IR,JZ) FOR LOWER LEFT R, Z CORNER GRID POINT
-     ir = INT((rad0 - rminb)/delrb) + 1
-     jz = INT((zee0 - zminb)/delzb) + 1
-     ir1 = MIN(nr0b,ir + 1)
-     jz1 = MIN(nz0b,jz + 1)
-
-     ! COMPUTE RI, ZJ AND PR , QZ AT GRID POINT (IR , JZ)
-     ! ALSO, COMPUTE WEIGHTS WIJ FOR 4 CORNER GRID POINTS
-     ri = rminb + (ir - 1)*delrb
-     zj = zminb + (jz - 1)*delzb
-     pr = (rad0 - ri)/delrb
-     qz = (zee0 - zj)/delzb
-     w22 = pr*qz                   !    p *   q
-     w21 = pr - w22                !    p *(1-q)
-     w12 = qz - w22                ! (1-p)*   q
-     w11 = 1 + w22 - (pr + qz)     ! (1-p)*(1-q)
-
-     ! COMPUTE B FIELD AT R, PHI, Z BY INTERPOLATION
-     brad(i) = w11*brvac(ir,jz,kv) + w22*brvac(ir1,jz1,kv) + w21*brvac(ir1,jz,kv) + w12*brvac(ir,jz1,kv)
-     bphi(i) = w11*bpvac(ir,jz,kv) + w22*bpvac(ir1,jz1,kv) + w21*bpvac(ir1,jz,kv) + w12*bpvac(ir,jz1,kv)
-     bz(i)   = w11*bzvac(ir,jz,kv) + w22*bzvac(ir1,jz1,kv) + w21*bzvac(ir1,jz,kv) + w12*bzvac(ir,jz1,kv)
+     ! Tensor Lagrange interpolation on at most four nodes in each direction.
+     nr = MIN(4, nr0b)
+     nz = MIN(4, nz0b)
+     pr = (rad0 - rminb)/delrb
+     qz = (zee0 - zminb)/delzb
+     ir = MAX(1, MIN(INT(pr), nr0b - nr + 1))
+     jz = MAX(1, MIN(INT(qz), nz0b - nz + 1))
+     pr = pr - (ir - 1)
+     qz = qz - (jz - 1)
+     wr = 0
+     wz = 0
+     DO a = 1, nr
+        wr(a) = 1
+        DO c = 1, nr
+           IF (a /= c) wr(a) = wr(a)*(pr - (c - 1))/(a - c)
+        END DO
+     END DO
+     DO b = 1, nz
+        wz(b) = 1
+        DO c = 1, nz
+           IF (b /= c) wz(b) = wz(b)*(qz - (c - 1))/(b - c)
+        END DO
+     END DO
+     brad(i) = 0
+     bphi(i) = 0
+     bz(i) = 0
+     DO b = 1, nz
+        DO a = 1, nr
+           w = wr(a)*wz(b)
+           brad(i) = brad(i) + w*brvac(ir+a-1,jz+b-1,kv)
+           bphi(i) = bphi(i) + w*bpvac(ir+a-1,jz+b-1,kv)
+           bz(i) = bz(i) + w*bzvac(ir+a-1,jz+b-1,kv)
+        END DO
+     END DO
 
   END DO
 

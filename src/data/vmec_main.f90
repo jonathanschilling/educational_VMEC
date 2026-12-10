@@ -87,6 +87,7 @@ MODULE vmec_main
   REAL(rprec) :: ohs
   REAL(rprec) :: voli !< total plasma volume in m^3
   REAL(rprec) :: r00
+  REAL(rprec), ALLOCATABLE :: rzu_fac(:), rru_fac(:), frcc_fac(:), fzsc_fac(:)
   REAL(rprec) :: r0scale
   REAL(rprec) :: z00
   REAL(rprec) :: fsqsum0

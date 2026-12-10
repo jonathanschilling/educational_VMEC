@@ -20,7 +20,7 @@ SUBROUTINE tomnsps(frzl_array,       &
                    blmn, clmn,       &
                    arcon, azcon       )
   USE vmec_main
-  USE vmec_params, ONLY: jlam, jmin2, ntmax, rcc, rss, zsc, zcs
+  USE vmec_params, ONLY: jlam, jmin2, ntmax, rcc, rss, zsc, zcs, nscale
 
   use dbgout
 
@@ -144,6 +144,17 @@ SUBROUTINE tomnsps(frzl_array,       &
         END DO
      END DO
   END DO
+
+  ! VMEC 8.52 non-variational m=1,n=0 force balance (restored from v8.52).
+  IF (lforbal) THEN
+     mj = 1 + joff
+     ni = ioff
+     DO jl = 2, ns-1
+        work1(jl,1) = frcc_fac(jl)*frcc(jl,ni,mj) + fzsc_fac(jl)*fzsc(jl,ni,mj)
+        frcc(jl,ni,mj) = rzu_fac(jl)*(nscale(0)*r0scale*equif(jl) + work1(jl,1))
+        fzsc(jl,ni,mj) = rru_fac(jl)*(nscale(0)*r0scale*equif(jl) - work1(jl,1))
+     END DO
+  END IF
 
   DEALLOCATE (work1, tempr, tempz)
 

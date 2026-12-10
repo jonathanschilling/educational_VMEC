@@ -97,6 +97,7 @@ SUBROUTINE fourp (grpmn, grp)
   if (open_dbg_context("vac1n_fourp", num_eqsolve_retries)) then
 
     ! NOTE: This is the sum of the results from analyt and fourp!
+    if (ndim == 2) call add_real_4d("grpmn_cos", mf1, nf1, nv, nu3, grpmn(:,:,:,2))
     call add_real_4d("grpmn", mf1, nf1, nv, nu3, grpmn)
 
     call close_dbg_out()

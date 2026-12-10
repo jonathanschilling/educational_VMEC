@@ -23,7 +23,7 @@
 !> @param trigmult
 SUBROUTINE precondn(lu1, bsq, gsqrt, r12, &
                     xs, xu12, xue, xuo, xodd, &
-                    axm, axd, bxm, bxd, cx, trigmult)
+                    axm, axd, bxm, bxd, cx, eqfactor, trigmult)
   USE vmec_main
   USE vmec_params, ONLY: signgs
   USE realspace
@@ -33,6 +33,8 @@ SUBROUTINE precondn(lu1, bsq, gsqrt, r12, &
   REAL(rprec), DIMENSION(ns+1,2), INTENT(out) :: axm, axd, bxm, bxd
   REAL(rprec), DIMENSION(ns+1),   INTENT(out) :: cx
   REAL(rprec), DIMENSION(nznt),   INTENT(in)  :: trigmult
+
+  REAL(rprec), DIMENSION(ns), INTENT(out) :: eqfactor
 
   INTEGER :: js, l, lk
   REAL(rprec), DIMENSION(:,:), ALLOCATABLE :: ax, bx
@@ -106,6 +108,9 @@ SUBROUTINE precondn(lu1, bsq, gsqrt, r12, &
     cx(js)    = cx(js) + cx(js+1)
     temp(js) = signgs*(temp(js) + temp(js+1))
   END DO
+
+  eqfactor = 0.0_dp
+  IF (lforbal) eqfactor(2:ns-1) = axd(2:ns-1,2)*hs*hs/temp(2:ns-1)
 
   axm(ns+1,:) = 0.0_dp
   axd(ns+1,:) = 0.0_dp

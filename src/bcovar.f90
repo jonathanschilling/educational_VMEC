@@ -400,13 +400,27 @@ SUBROUTINE bcovar (lu, lv)
 
        CALL lamcal(phipog, guu, guv, gvv)
 
+       IF (ALLOCATED(rzu_fac)) THEN
+          IF (SIZE(rzu_fac) /= ns) DEALLOCATE(rzu_fac, rru_fac, frcc_fac, fzsc_fac)
+       END IF
+       IF (.NOT. ALLOCATED(rzu_fac)) ALLOCATE(rzu_fac(ns), rru_fac(ns), frcc_fac(ns), fzsc_fac(ns))
+
        CALL precondn(bsupv, bsq, gsqrt, r12, &
                      zs, zu12, zu, zu(1,1), z1(1,1), &
-                     arm, ard, brm, brd, crd, cos01)
+                     arm, ard, brm, brd, crd, rzu_fac, cos01)
 
        CALL precondn(bsupv, bsq, gsqrt, r12, &
                      rs, ru12, ru, ru(1,1), r1(1,1), &
-                     azm, azd, bzm, bzd, crd, sin01)
+                     azm, azd, bzm, bzd, crd, rru_fac, sin01)
+
+       IF (lforbal) THEN
+          rzu_fac(2:ns-1) = sqrts(2:ns-1)*rzu_fac(2:ns-1)
+          rru_fac(2:ns-1) = sqrts(2:ns-1)*rru_fac(2:ns-1)
+          frcc_fac(2:ns-1) = one/rzu_fac(2:ns-1)
+          fzsc_fac(2:ns-1) = -one/rru_fac(2:ns-1)
+          rzu_fac = rzu_fac/2
+          rru_fac = rru_fac/2
+       END IF
 
        ! check preconditioner output
        if (open_dbg_context("precondn", num_eqsolve_retries)) then
